@@ -56,6 +56,7 @@ function hasActiveStudentFilters(filters) {
     filters.section ||
     filters.branch ||
     filters.department ||
+    filters.maktabSubBranch ||
     filters.residentialStatus
   );
 }
@@ -172,6 +173,15 @@ function doesStudentMatchFilters(student, filters, enrollmentInfo, branchMap) {
   if (filters.department) {
     const targetDept = String(filters.department).trim();
     if (stuDept !== targetDept && !stuDept.includes(targetDept.replace(' বিভাগ', ''))) {
+      return false;
+    }
+  }
+
+  if (filters.maktabSubBranch) {
+    const targetSub = String(filters.maktabSubBranch).trim().replace('য়', 'য়');
+    const stuSub = String(student.maktabSubBranch || '').trim().replace('য়', 'য়');
+    const stuSecNorm = stuSection.replace('য়', 'য়');
+    if (stuSub !== targetSub && stuSecNorm !== targetSub) {
       return false;
     }
   }

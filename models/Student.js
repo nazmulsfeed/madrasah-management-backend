@@ -1,7 +1,22 @@
 const { Model, DataTypes } = require('sequelize');
 const sequelize = require('../config/db');
 
+let maktabColumnEnsured = false;
+
 class Student extends Model {
+  static async ensureMaktabSubBranchColumn() {
+    if (maktabColumnEnsured) return;
+    try {
+      const [cols] = await sequelize.query("SHOW COLUMNS FROM students LIKE 'maktabSubBranch'");
+      if (!cols || cols.length === 0) {
+        await sequelize.query("ALTER TABLE students ADD COLUMN maktabSubBranch VARCHAR(50) NULL DEFAULT ''");
+      }
+      maktabColumnEnsured = true;
+    } catch (err) {
+      console.warn('ensureMaktabSubBranchColumn warning:', err.message);
+    }
+  }
+
   toJSON() {
     const values = { ...this.get() };
     return values;
@@ -103,6 +118,11 @@ Student.init({
   },
   department: {
     type: DataTypes.STRING,
+    allowNull: true,
+    defaultValue: '',
+  },
+  maktabSubBranch: {
+    type: DataTypes.STRING(50),
     allowNull: true,
     defaultValue: '',
   },

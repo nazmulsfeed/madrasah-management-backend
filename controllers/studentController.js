@@ -181,6 +181,7 @@ function parseCustomId(idStr) {
 // @route   GET /api/v1/students
 exports.getStudents = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 25;
     const skip = (page - 1) * limit;
@@ -207,6 +208,45 @@ exports.getStudents = async (req, res, next) => {
     }
     if (req.query.department && req.query.department !== 'all') {
       filter.department = req.query.department.trim();
+    }
+    if (req.query.maktabSubBranch && req.query.maktabSubBranch !== 'all') {
+      const targetSub = req.query.maktabSubBranch.trim();
+      const subVariants = [...new Set([targetSub, targetSub.replace('য়', 'য়'), targetSub.replace('য়', 'য়')])];
+      const [subStudents, legacyEnrs] = await Promise.all([
+        Student.findAll({
+          where: {
+            institution: req.user.institution,
+            maktabSubBranch: { [Op.in]: subVariants },
+          },
+          attributes: ['_id'],
+        }),
+        StudentEnrollment.findAll({
+          where: {
+            institution: req.user.institution,
+            section: { [Op.in]: subVariants },
+            [Op.or]: [{ enrollmentStatus: { [Op.ne]: 'inactive' } }, { enrollmentStatus: null }],
+          },
+          attributes: ['student'],
+        }),
+      ]);
+      const matchedSubIds = [...new Set([
+        ...subStudents.map(s => s._id),
+        ...legacyEnrs.map(e => e.student),
+      ].filter(Boolean))];
+
+      if (matchedSubIds.length === 0) {
+        return ApiResponse.paginated(res, [], page, limit, 0);
+      }
+      if (filter._id) {
+        const existingIds = Array.isArray(filter._id.$in) ? filter._id.$in : [filter._id];
+        const intersected = matchedSubIds.filter(id => existingIds.includes(id));
+        if (intersected.length === 0) {
+          return ApiResponse.paginated(res, [], page, limit, 0);
+        }
+        filter._id = { $in: intersected };
+      } else {
+        filter._id = { $in: matchedSubIds };
+      }
     }
     if (req.query.residentialStatus && req.query.residentialStatus !== 'all') {
       filter.residentialStatus = req.query.residentialStatus.trim();
@@ -828,6 +868,7 @@ exports.getStudent = async (req, res, next) => {
 // @route   POST /api/v1/students
 exports.createStudent = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const {
       firstName,
       lastName,
@@ -1009,6 +1050,7 @@ exports.createStudent = async (req, res, next) => {
       residentialStatus: residentialStatus || '',
       hifzProgramType: hifzProgramType || '',
       department: req.body.department || '',
+      maktabSubBranch: req.body.maktabSubBranch || '',
       admissionDate: admissionDate || new Date(),
       fatherName: fatherName || '',
       motherName: motherName || '',
@@ -1146,7 +1188,8 @@ exports.updateStudent = async (req, res, next) => {
       await userDoc.save();
     }
 
-    const allowedFields = ['bloodGroup', 'status', 'photo', 'residentialStatus', 'hifzProgramType', 'department', 'fatherName', 'motherName', 'village', 'postOffice', 'upazila', 'district', 'division', 'nationalIdOrBirthCertNo', 'deviceUserId'];
+    const allowedFields = ['bloodGroup', 'status', 'photo', 'residentialStatus', 'hifzProgramType', 'department', 'maktabSubBranch', 'fatherName', 'motherName', 'village', 'postOffice', 'upazila', 'district', 'division', 'nationalIdOrBirthCertNo', 'deviceUserId'];
+    await Student.ensureMaktabSubBranchColumn();
     const updates = {};
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
@@ -1392,6 +1435,7 @@ exports.getClassLevels = async (req, res, next) => {
 // @route   POST /api/v1/students/classes
 exports.createClassLevel = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const { name, code, order } = req.body;
     if (!name || !code) {
       return ApiResponse.error(res, 'শ্রেণির নাম এবং কোড আবশ্যক', 400);
@@ -1523,6 +1567,7 @@ exports.getSubjects = async (req, res, next) => {
 // @route   POST /api/v1/students/subjects
 exports.createSubject = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const { name, code, subjectType, isHifzSubject, classLevels, totalMarks } = req.body;
 
     if (!name) {
@@ -1689,7 +1734,7 @@ exports.deleteAcademicYear = async (req, res, next) => {
 exports.getPromotionCandidates = async (req, res, next) => {
   try {
     const MarkEntry = require('../models/MarkEntry');
-    const { academicYear, classLevel, section, branch, department, residentialStatus, examId } = req.query;
+    const { academicYear, classLevel, section, branch, department, maktabSubBranch, residentialStatus, examId } = req.query;
 
     if (!academicYear || !classLevel) {
       return ApiResponse.error(res, 'শিক্ষাবর্ষ এবং শ্রেণি ফিল্টার আবশ্যক', 400);
@@ -1735,6 +1780,9 @@ exports.getPromotionCandidates = async (req, res, next) => {
     };
     if (department && department !== 'all') {
       studentQueryFilter.department = department;
+    }
+    if (maktabSubBranch && maktabSubBranch !== 'all') {
+      studentQueryFilter.maktabSubBranch = maktabSubBranch.trim();
     }
     if (residentialStatus && residentialStatus !== 'all') {
       studentQueryFilter.residentialStatus = residentialStatus;
@@ -1842,6 +1890,7 @@ exports.getPromotionCandidates = async (req, res, next) => {
 // @route   POST /api/v1/students/promote
 exports.promoteStudents = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const { 
       promotions, 
       destClassLevelId, 
@@ -1849,6 +1898,7 @@ exports.promoteStudents = async (req, res, next) => {
       destAcademicYearId, 
       destBranchId, 
       destDepartment, 
+      destMaktabSubBranch,
       destResidentialStatus, 
       actionType 
     } = req.body;
@@ -1917,6 +1967,11 @@ exports.promoteStudents = async (req, res, next) => {
       };
       if (effectiveBranchId) studentUpdates.branch = effectiveBranchId;
       if (effectiveDepartment) studentUpdates.department = effectiveDepartment;
+      if (destMaktabSubBranch !== undefined && destMaktabSubBranch !== '') {
+        studentUpdates.maktabSubBranch = destMaktabSubBranch;
+      } else if (effectiveDepartment && !String(effectiveDepartment).includes('মক্তব')) {
+        studentUpdates.maktabSubBranch = '';
+      }
       if (effectiveResidential) studentUpdates.residentialStatus = effectiveResidential;
 
       await Student.findByIdAndUpdate(studentId, studentUpdates);
@@ -1932,6 +1987,7 @@ exports.promoteStudents = async (req, res, next) => {
 // @route   GET /api/v1/students/next-roll
 exports.getNextRollNumber = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const { classLevelId, sectionId, academicYearId } = req.query;
     if (!classLevelId || !sectionId) {
       return ApiResponse.error(res, 'শ্রেণি এবং সেকশন আইডি আবশ্যক', 400);
@@ -1978,6 +2034,7 @@ exports.getNextRollNumber = async (req, res, next) => {
 // @route   GET /api/v1/students/next-student-id
 exports.getNextStudentId = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const { gender } = req.query;
     const isFemale = (gender === 'female' || gender === 'মহিলা');
     const currentYear = new Date().getFullYear();
@@ -2098,6 +2155,7 @@ exports.getBranches = async (req, res, next) => {
 // @route   POST /api/v1/students/class-subjects
 exports.updateClassSubjects = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const { classLevelId, subjectIds } = req.body;
 
     if (!classLevelId || !Array.isArray(subjectIds)) {

@@ -47,6 +47,7 @@ require('./models/FundTransfer');
 require('./models/SalaryPayment');
 require('./models/TransferCertificate');
 require('./models/Testimonial');
+require('./models/HifzExamResult');
 require('./models/ManualFeeChecklist');
 require('./models/ManualFeeChecklistAccess');
 require('./models/InfrastructureExpiry');
@@ -83,6 +84,7 @@ const academicRoutes = require('./routes/academics');
 const teacherSubjectAssignmentRoutes = require('./routes/teacherSubjectAssignments');
 const transferCertificateRoutes = require('./routes/transferCertificates');
 const testimonialRoutes = require('./routes/testimonials');
+const hifzResultRoutes = require('./routes/hifzResults');
 const manualFeeChecklistRoutes = require('./routes/manualFeeChecklist');
 const infrastructureRoutes = require('./routes/infrastructure');
 const popupRoutes = require('./routes/popups');
@@ -180,6 +182,7 @@ app.use('/api/v1/academics', academicRoutes);
 app.use('/api/v1/teacher-subject-assignments', teacherSubjectAssignmentRoutes);
 app.use('/api/v1/transfer-certificates', transferCertificateRoutes);
 app.use('/api/v1/testimonials', testimonialRoutes);
+app.use('/api/v1/hifz-results', hifzResultRoutes);
 app.use('/api/v1/manual-fee-checklist', manualFeeChecklistRoutes);
 app.use('/api/v1/infrastructure-expiry', infrastructureRoutes);
 app.use('/api/v1/popups', popupRoutes);
@@ -198,6 +201,7 @@ const PORT = process.env.PORT || 5000;
 
 const start = async () => {
   await db.connectDB();
+  await require('./models/Student').ensureMaktabSubBranchColumn();
   
   // Auto-fix any usernames containing spaces on boot (runs seamlessly in background)
   const { autoFixUsernamesOnBoot } = require('./utils/autoFixUsernames');

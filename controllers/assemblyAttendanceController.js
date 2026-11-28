@@ -15,8 +15,9 @@ const ApiResponse = require('../utils/apiResponse');
 // ──────────────────────────────────────────────────────────────
 exports.getAssemblyAttendance = async (req, res, next) => {
   try {
+    await Student.ensureMaktabSubBranchColumn();
     const institution = req.user.institution;
-    const { date, classLevel, section, branch, department } = req.query;
+    const { date, classLevel, section, branch, department, maktabSubBranch } = req.query;
 
     if (!date) {
       return ApiResponse.error(res, 'তারিখ প্রদান করা আবশ্যক', 400);
@@ -242,6 +243,15 @@ exports.getAssemblyAttendance = async (req, res, next) => {
         const matchesSection = studentSectionVal === String(section) ||
           (filterSectionDoc && (studentSectionVal === String(filterSectionDoc._id) || studentSectionVal === filterSectionDoc.name));
         if (!matchesSection) continue;
+      }
+
+      // Maktab Sub-Branch filter (আমপারা / কায়দা)
+      if (maktabSubBranch && maktabSubBranch !== 'all') {
+        const normFilterSub = String(maktabSubBranch).trim().replace('য়', 'য়');
+        const normStudentSub = String(student.maktabSubBranch || '').trim().replace('য়', 'য়');
+        const normStudentSec = String(studentSectionVal || '').trim().replace('য়', 'য়');
+        const matchesSub = (normStudentSub && normStudentSub === normFilterSub) || normStudentSec === normFilterSub;
+        if (!matchesSub) continue;
       }
 
       // User / Student name
