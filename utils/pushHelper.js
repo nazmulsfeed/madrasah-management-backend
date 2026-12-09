@@ -238,7 +238,7 @@ async function sendClassHomeworkPush({ homework, payload = {} }) {
       studentIds: Array.from(targetStudentIds),
       payload: {
         title: payload.title || `📚 নতুন হোমওয়ার্ক: ${homework.title}`,
-        body: payload.body || (homework.description ? homework.description.substring(0, 100) : `বিষয়: ${homework.subject || ''} | শ্রেণী: ${homework.classLevel || ''}`),
+        body: payload.body || (homework.description ? homework.description.substring(0, 100) : `বিষয়: ${homework.subject || ''} | শ্রেণি: ${homework.classLevel || ''}`),
         url: clickUrl
       }
     });
