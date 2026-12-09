@@ -31,24 +31,12 @@ const connectDB = async () => {
     let dbUser = process.env.DB_USER || 'root';
     let dbPassword = process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : '';
 
-    // Auto-create database if it doesn't exist
-    try {
-      const connection = await mysql.createConnection({
-        host: process.env.DB_HOST || '127.0.0.1',
-        port: parseInt(process.env.DB_PORT || '3306', 10),
-        user: dbUser,
-        password: dbPassword,
-        allowPublicKeyRetrieval: true,
-        ssl: false,
-      });
-      await connection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'annurisl_madrasah'}\`;`);
-      await connection.end();
-    } catch (createErr) {
-      if (process.env.NODE_ENV !== 'production') {
-        console.log('⚠️ Primary DB user connect failed, trying fallback root user for local dev...');
-        dbUser = 'root';
-        dbPassword = '';
-        const connection = await mysql.createConnection({
+    let targetDb = process.env.DB_NAME || 'annurisl_madrasah';
+
+    // Helper: connect without database to auto-detect or create database
+    const getAdminConnection = async () => {
+      try {
+        return await mysql.createConnection({
           host: process.env.DB_HOST || '127.0.0.1',
           port: parseInt(process.env.DB_PORT || '3306', 10),
           user: dbUser,
@@ -56,14 +44,59 @@ const connectDB = async () => {
           allowPublicKeyRetrieval: true,
           ssl: false,
         });
-        await connection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'annurisl_madrasah'}\`;`);
-        await connection.end();
-        sequelize.config.username = dbUser;
-        sequelize.config.password = dbPassword;
-      } else {
+      } catch (createErr) {
+        if (process.env.NODE_ENV !== 'production') {
+          console.log('⚠️ Primary DB user connect failed, trying fallback root user for local dev...');
+          dbUser = 'root';
+          dbPassword = '';
+          sequelize.config.username = dbUser;
+          sequelize.config.password = dbPassword;
+          return await mysql.createConnection({
+            host: process.env.DB_HOST || '127.0.0.1',
+            port: parseInt(process.env.DB_PORT || '3306', 10),
+            user: dbUser,
+            password: dbPassword,
+            allowPublicKeyRetrieval: true,
+            ssl: false,
+          });
+        }
         throw createErr;
       }
+    };
+
+    const connection = await getAdminConnection();
+
+    // Check if configured DB exists and has core tables; otherwise auto-detect
+    const [configuredRows] = await connection.query(
+      `SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME IN ('users', 'students', 'institutions')`,
+      [targetDb]
+    );
+
+    if (!configuredRows[0] || configuredRows[0].cnt === 0) {
+      const [detectedRows] = await connection.query(
+        `SELECT TABLE_SCHEMA
+         FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys')
+           AND TABLE_NAME IN ('users', 'students', 'institutions')
+         GROUP BY TABLE_SCHEMA
+         ORDER BY COUNT(DISTINCT TABLE_NAME) DESC
+         LIMIT 1`
+      );
+
+      if (detectedRows.length > 0 && detectedRows[0].TABLE_SCHEMA) {
+        targetDb = detectedRows[0].TABLE_SCHEMA;
+        process.env.DB_NAME = targetDb;
+        sequelize.config.database = targetDb;
+        if (sequelize.connectionManager && sequelize.connectionManager.config) {
+          sequelize.connectionManager.config.database = targetDb;
+        }
+        console.log(`🔍 Auto-detected database: ${targetDb}`);
+      } else {
+        await connection.query(`CREATE DATABASE IF NOT EXISTS \`${targetDb}\`;`);
+      }
     }
+
+    await connection.end();
 
     await sequelize.authenticate();
     console.log('✅ MySQL/Sequelize সংযুক্ত হয়েছে');

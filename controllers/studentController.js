@@ -1406,8 +1406,18 @@ exports.getClassLevels = async (req, res, next) => {
     if (req.user.institution) {
       const defaultKitabClasses = [
         { name: 'উর্দু জামাত', code: 'URDU', order: 20 },
-        { name: 'তাইসীর জামাত', code: 'TAISEER', order: 21 },
-        { name: 'মিযান মুনশায়িব জামাত', code: 'MIZAN', order: 22 }
+        { name: 'খুসুসি জামাত', code: 'KHUSUSI', order: 21 },
+        { name: 'তাইসীর জামাত', code: 'TAISEER', order: 22 },
+        { name: 'মিযান মুনশায়িব জামাত', code: 'MIZAN', order: 23 },
+        { name: 'নাহবেমীর জামাত', code: 'NAHWEEMIR', order: 24 },
+        { name: 'হেদায়াতুন্নাহু জামাত', code: 'HEDAYATUNNAHU', order: 25 },
+        { name: 'কাফিয়া জামাত', code: 'KAFIA', order: 26 },
+        { name: 'শরহে জামি জামাত', code: 'SHARHE_JAMI', order: 27 },
+        { name: 'শরহে বেকায়া জামাত', code: 'SHARHE_BEKAYA', order: 28 },
+        { name: 'জালালাইন জামাত', code: 'JALALAIN', order: 29 },
+        { name: 'মিশকাত জামাত', code: 'MISHKAT', order: 30 },
+        { name: 'দাওরায়ে হাদিস জামাত (তাকমিল)', code: 'DAWRA_HADITH', order: 31 },
+        { name: 'ইফতা জামাত', code: 'IFTA', order: 32 }
       ];
       for (const kc of defaultKitabClasses) {
         const exists = await ClassLevel.findOne({
@@ -2119,6 +2129,7 @@ exports.getBranches = async (req, res, next) => {
       { name: 'নুরানী শাখা', code: 'NOORANI' },
       { name: 'বালক শাখা + নুরানী', code: 'BOYS_NOORANI' },
       { name: 'বালিকা শাখা + নুরানী', code: 'GIRLS_NOORANI' },
+      { name: 'বালক শাখা (কিতাব বিভাগ)', code: 'BOYS_KITAB' },
       { name: 'বালিকা শাখা (কিতাব বিভাগ)', code: 'GIRLS_KITAB' }
     ];
 
