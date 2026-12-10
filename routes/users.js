@@ -168,19 +168,23 @@ router.get('/institution', async (req, res, next) => {
 // @route   PATCH /api/v1/users/institution/update
 router.patch('/institution/update', authorize('super_admin', 'admin', 'principal'), async (req, res, next) => {
   try {
-    const institutionId = req.user.institution;
-    if (!institutionId) {
-      return ApiResponse.error(res, 'ইউজারের কোনো প্রতিষ্ঠান পাওয়া যায়নি', 400);
-    }
-
     const Institution = require('../models/Institution');
-    const institution = await Institution.findOne({ where: { _id: institutionId } });
-    
+    const institutionId = req.user.institution?._id || req.user.institution;
+    let institution = institutionId
+      ? await Institution.findOne({ where: { _id: institutionId } })
+      : null;
+    // Single-institution system: fall back to the only institution record
+    // (user.institution may be empty/stale), and create it if none exists yet,
+    // so logo-only save always works.
+    if (!institution) institution = await Institution.findOne();
     if (!institution) {
-      return ApiResponse.notFound(res, 'প্রতিষ্ঠান পাওয়া যায়নি');
+      institution = await Institution.create({
+        name: (req.body.name || '').trim() || 'মাদ্রাসা ERP',
+        code: 'MAIN-' + Date.now(),
+      });
     }
 
-    const { name, branchName, code, email, phone, address, website, establishedDate, registrationNumber } = req.body;
+    const { name, branchName, code, email, phone, address, website, establishedDate, registrationNumber, logo } = req.body;
     
     if (name !== undefined) institution.name = name;
     if (branchName !== undefined) institution.branchName = branchName;
@@ -191,6 +195,12 @@ router.patch('/institution/update', authorize('super_admin', 'admin', 'principal
     if (website !== undefined) institution.website = website;
     if (establishedDate !== undefined) institution.establishedDate = establishedDate;
     if (registrationNumber !== undefined) institution.registrationNumber = registrationNumber;
+    if (logo !== undefined) {
+      if (typeof logo !== 'string' || logo.length > 3000000 || (logo && !logo.startsWith('data:image/') && !logo.startsWith('http'))) {
+        return ApiResponse.error(res, 'লোগোর ছবি সঠিক নয় বা আকার বেশি বড়', 400);
+      }
+      institution.logo = logo;
+    }
 
     await institution.save();
 
