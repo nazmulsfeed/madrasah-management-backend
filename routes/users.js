@@ -7,6 +7,28 @@ const { authorize } = require('../middleware/rbac');
 const { DB_RESET_PASSWORD, SUPERADMIN_USERNAME, SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD } = require('../config/systemConstants');
 const { matchesSearchQuery } = require('../utils/searchMatch');
 
+// @desc    প্রতিষ্ঠানের পাবলিক তথ্য (লগইন পেজের জন্য, লগইন ছাড়াই)
+// @route   GET /api/v1/users/institution/public
+router.get('/institution/public', async (req, res, next) => {
+  try {
+    const Institution = require('../models/Institution');
+    const institution = await Institution.findOne();
+    let dashboardImages = [];
+    try {
+      const parsed = JSON.parse(institution?.dashboardImages || '[]');
+      if (Array.isArray(parsed)) dashboardImages = parsed.filter(Boolean);
+    } catch (e) {}
+    ApiResponse.success(res, {
+      name: institution?.name || '',
+      logo: institution?.logo || '',
+      welcomeMessage: institution?.welcomeMessage || '',
+      dashboardImages,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.use(protect);
 
 // @desc    সকল ব্যবহারকারীর তালিকা
@@ -168,6 +190,15 @@ router.get('/institution', async (req, res, next) => {
 // @route   PATCH /api/v1/users/institution/update
 router.patch('/institution/update', authorize('super_admin', 'admin', 'principal'), async (req, res, next) => {
   try {
+    // Self-heal: startup sync({alter:true}) can miss new columns on some hosts
+    try {
+      const sequelize = require('../config/db');
+      const qi = sequelize.getQueryInterface();
+      const cols = await qi.describeTable('institutions');
+      const { DataTypes } = require('sequelize');
+      if (!cols.welcomeMessage) await qi.addColumn('institutions', 'welcomeMessage', { type: DataTypes.TEXT, allowNull: true });
+      if (!cols.dashboardImages) await qi.addColumn('institutions', 'dashboardImages', { type: DataTypes.TEXT('long'), allowNull: true });
+    } catch (colErr) {}
     const Institution = require('../models/Institution');
     const institutionId = req.user.institution?._id || req.user.institution;
     let institution = institutionId
@@ -184,7 +215,7 @@ router.patch('/institution/update', authorize('super_admin', 'admin', 'principal
       });
     }
 
-    const { name, branchName, code, email, phone, address, website, establishedDate, registrationNumber, logo, welcomeMessage } = req.body;
+    const { name, branchName, code, email, phone, address, website, establishedDate, registrationNumber, logo, welcomeMessage, dashboardImages } = req.body;
     
     if (name !== undefined) institution.name = name;
     if (branchName !== undefined) institution.branchName = branchName;
@@ -207,6 +238,15 @@ router.patch('/institution/update', authorize('super_admin', 'admin', 'principal
         return ApiResponse.error(res, 'স্বাগত বার্তা ৫০০ অক্ষরের বেশি হতে পারবে না', 400);
       }
       institution.welcomeMessage = welcomeMessage.trim();
+    }
+
+    if (dashboardImages !== undefined) {
+      if (!Array.isArray(dashboardImages) || dashboardImages.length > 5 ||
+          dashboardImages.some(img => typeof img !== 'string' || img.length > 3000000 ||
+            (img && !img.startsWith('data:image/') && !img.startsWith('http')))) {
+        return ApiResponse.error(res, 'ড্যাশবোর্ডের ছবি সঠিক নয়, সর্বোচ্চ ৫টি ছবি দেওয়া যাবে', 400);
+      }
+      institution.dashboardImages = JSON.stringify(dashboardImages);
     }
 
     await institution.save();

@@ -42,6 +42,11 @@ Institution.init({
     allowNull: true,
     defaultValue: '',
   },
+  dashboardImages: {
+    type: DataTypes.TEXT('long'),
+    allowNull: true,
+    defaultValue: '[]',
+  },
   email: {
     type: DataTypes.STRING,
     allowNull: true,
