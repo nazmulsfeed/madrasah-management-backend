@@ -162,7 +162,11 @@ exports.getActivePopups = async (req, res, next) => {
       order: [['createdAt', 'DESC']],
     });
 
-    const filtered = await filterNoticesForUser(allActive, req.user);
+    // আজকের নসিহত সবার জন্য — ছাত্র/অভিভাবকসহ সব রোলই দেখতে পাবে
+    const nasihotItems = allActive.filter(row => (row.type || 'nasihot') === 'nasihot');
+    const otherItems = allActive.filter(row => (row.type || 'nasihot') !== 'nasihot');
+    const filteredOthers = await filterNoticesForUser(otherItems, req.user);
+    const filtered = [...nasihotItems, ...filteredOthers];
     const items = filtered.map((row) => {
       const obj = typeof row.toJSON === 'function' ? row.toJSON() : { ...row };
       return {
