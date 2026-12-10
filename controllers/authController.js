@@ -359,6 +359,29 @@ exports.getMe = async (req, res, next) => {
     }
 
     const userObj = user.toJSON();
+    // user.institution may hold the institution name (not its _id), so populate
+    // can miss it — fall back to the sole institution record like login does,
+    // otherwise the sidebar logo disappears on refresh.
+    if (!userObj.institution || typeof userObj.institution !== 'object' || !userObj.institution.name) {
+      try {
+        const Institution = require('../models/Institution');
+        const instData = await Institution.findOne();
+        if (instData) {
+          userObj.institution = {
+            _id: instData._id,
+            name: instData.name,
+            branchName: instData.branchName || 'প্রধান শাখা',
+            code: instData.code,
+            logo: instData.logo,
+            email: instData.email,
+            phone: instData.phone,
+            address: instData.address,
+            website: instData.website,
+            registrationNumber: instData.registrationNumber,
+          };
+        }
+      } catch (e) {}
+    }
     if (userObj.institution && typeof userObj.institution === 'object') {
       if (!userObj.institution.branchName) {
         userObj.institution.branchName = 'প্রধান শাখা';
