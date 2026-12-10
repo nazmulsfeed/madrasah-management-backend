@@ -3,6 +3,7 @@ const permissionCategories = [
     category: 'Student Management',
     permissions: [
       { key: 'student.view', label: 'View Students' },
+      { key: 'student.phone_view', label: 'View Student Phone Number (ছাত্র/ছাত্রীর ফোন নম্বর দেখুন)' },
       { key: 'student.create', label: 'Create Student' },
       { key: 'student.update', label: 'Update Student' },
       { key: 'student.photo_update', label: 'Change Other Students Photo [Admin/Teacher] (অন্যান্য ছাত্রদের ছবি পরিবর্তন - প্রশাসনিক)' },
@@ -307,7 +308,7 @@ const defaultRolePermissions = {
   super_admin: getFullPermissions(),
   co_super_admin: getFullPermissions(),
   admin: getPermissionsForKeys([
-    'student.view', 'student.create', 'student.update', 'student.photo_update',
+    'student.view', 'student.phone_view', 'student.create', 'student.update', 'student.photo_update',
     'teacher.view', 'teacher.create', 'teacher.update',
     'attendance.view', 'attendance.create', 'attendance.update',
     'class.view', 'subject.view', 'routine.view',

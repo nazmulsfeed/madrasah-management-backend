@@ -168,3 +168,59 @@ exports.getMyPermissions = async (req, res, next) => {
     next(error);
   }
 };
+
+
+// @desc    ছাত্র/ছাত্রীর নম্বর দেখার নির্দিষ্ট-ব্যক্তি অনুমতির তালিকা
+// @route   GET /api/v1/permissions/phone-access
+// @access  Private (Super/Co-Super/Admin)
+exports.getStudentPhoneAccess = async (req, res, next) => {
+  try {
+    const StudentPhoneAccess = require('../models/StudentPhoneAccess');
+    const User = require('../models/User');
+    await StudentPhoneAccess.sync();
+    const rows = await StudentPhoneAccess.findAll();
+    const userIds = rows.map(r => String(r.userId));
+    let users = [];
+    if (userIds.length) {
+      const found = await User.findAll({ where: { _id: userIds } });
+      users = found.map(u => {
+        const o = u.toJSON ? u.toJSON() : u;
+        return {
+          _id: o._id,
+          firstName: o.firstName,
+          lastName: o.lastName,
+          fullName: o.fullName,
+          username: o.username,
+          email: o.email,
+          photo: o.photo,
+          userType: o.userType,
+          adminRole: o.adminRole || '',
+        };
+      });
+    }
+    ApiResponse.success(res, users);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    নির্দিষ্ট ব্যক্তিদের নম্বর দেখার অনুমতি সেভ (সম্পূর্ণ তালিকা)
+// @route   PUT /api/v1/permissions/phone-access
+// @access  Private (Super/Co-Super/Admin)
+exports.updateStudentPhoneAccess = async (req, res, next) => {
+  try {
+    const StudentPhoneAccess = require('../models/StudentPhoneAccess');
+    await StudentPhoneAccess.sync();
+    const userIds = Array.isArray(req.body?.userIds)
+      ? [...new Set(req.body.userIds.map(String).filter(Boolean))]
+      : [];
+    await StudentPhoneAccess.destroy({ where: {} });
+    for (const userId of userIds) {
+      await StudentPhoneAccess.create({ userId, grantedBy: String(req.user._id || '') });
+    }
+    await logAction(req, 'Permission', 'update', `Updated student phone access for ${userIds.length} user(s)`, null, null, { userIds });
+    ApiResponse.success(res, { userIds }, 'নির্দিষ্ট ব্যক্তিদের নম্বর দেখার অনুমতি সেভ হয়েছে');
+  } catch (error) {
+    next(error);
+  }
+};

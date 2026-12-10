@@ -191,6 +191,8 @@ exports.globalSearch = async (req, res) => {
       } catch (_) {}
     }
 
+    const { canViewStudentPhone } = require('../utils/studentPhoneAccess');
+    const showStudentPhone = await canViewStudentPhone(req.user);
     const formattedStudents = students.map(s => {
       const user = s.user || matchedUserMap.get(String(s.user)) || {};
       const fullName = (user.firstName || user.lastName)
@@ -203,7 +205,7 @@ exports.globalSearch = async (req, res) => {
         studentId: s.studentId,
         admissionNumber: s.admissionNumber,
         name: fullName,
-        phone: user.phone || '',
+        phone: showStudentPhone ? (user.phone || '') : '',
         photo: user.photo || s.photo || '',
         fatherName: s.fatherName || '',
         className: enrl.className || '',

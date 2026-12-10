@@ -11,6 +11,8 @@ router.get('/me', rolePermissionController.getMyPermissions);
 
 // Super admin & co-super admin routes
 router.use(authorize('super_admin', 'co_super_admin', 'admin'));
+router.get('/phone-access', rolePermissionController.getStudentPhoneAccess);
+router.put('/phone-access', rolePermissionController.updateStudentPhoneAccess);
 router.get('/', rolePermissionController.getAllPermissions);
 router.put('/:role', rolePermissionController.updateRolePermissions);
 

@@ -792,6 +792,10 @@ exports.getStudents = async (req, res, next) => {
       finalStudents = filteredAll.slice(skip, skip + limit);
     }
 
+    const { canViewStudentPhone, stripStudentPhone } = require('../utils/studentPhoneAccess');
+    if (!(await canViewStudentPhone(req.user))) {
+      finalStudents.forEach(st => stripStudentPhone(st));
+    }
     ApiResponse.paginated(res, finalStudents, page, limit, finalTotal);
   } catch (error) {
     next(error);
@@ -858,6 +862,11 @@ exports.getStudent = async (req, res, next) => {
       }
     }
 
+    const { canViewStudentPhone, stripStudentPhone } = require('../utils/studentPhoneAccess');
+    const isOwnProfile = req.user.userType === 'student' || req.user.userType === 'guardian';
+    if (!isOwnProfile && !(await canViewStudentPhone(req.user))) {
+      stripStudentPhone(studentData);
+    }
     ApiResponse.success(res, { student: studentData });
   } catch (error) {
     next(error);
@@ -1138,7 +1147,13 @@ exports.updateStudent = async (req, res, next) => {
       if (req.body.lastName !== undefined) userDoc.lastName = req.body.lastName || '';
       if (req.body.firstNameEn !== undefined) userDoc.firstNameEn = req.body.firstNameEn || '';
       if (req.body.lastNameEn !== undefined) userDoc.lastNameEn = req.body.lastNameEn || '';
-      if (req.body.phone !== undefined) userDoc.phone = req.body.phone ? req.body.phone.trim() : '';
+      if (req.body.phone !== undefined) {
+        // নম্বর দেখার অনুমতি না থাকলে খালি ফোন পাঠিয়ে আগের নম্বর মুছে ফেলা যাবে না
+        const { canViewStudentPhone } = require('../utils/studentPhoneAccess');
+        if ((req.body.phone && req.body.phone.trim()) || (await canViewStudentPhone(req.user))) {
+          userDoc.phone = req.body.phone ? req.body.phone.trim() : '';
+        }
+      }
       if (req.body.photo !== undefined) userDoc.photo = req.body.photo || '';
       if (req.body.branchId !== undefined) userDoc.branch = req.body.branchId || null;
 

@@ -50,6 +50,7 @@ require('./models/Testimonial');
 require('./models/HifzExamResult');
 require('./models/ManualFeeChecklist');
 require('./models/ManualFeeChecklistAccess');
+require('./models/StudentPhoneAccess');
 require('./models/InfrastructureExpiry');
 require('./models/PopupAnnouncement');
 require('./models/PopupSetting');
