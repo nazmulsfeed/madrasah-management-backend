@@ -184,7 +184,7 @@ router.patch('/institution/update', authorize('super_admin', 'admin', 'principal
       });
     }
 
-    const { name, branchName, code, email, phone, address, website, establishedDate, registrationNumber, logo } = req.body;
+    const { name, branchName, code, email, phone, address, website, establishedDate, registrationNumber, logo, welcomeMessage } = req.body;
     
     if (name !== undefined) institution.name = name;
     if (branchName !== undefined) institution.branchName = branchName;
@@ -200,6 +200,13 @@ router.patch('/institution/update', authorize('super_admin', 'admin', 'principal
         return ApiResponse.error(res, 'লোগোর ছবি সঠিক নয় বা আকার বেশি বড়', 400);
       }
       institution.logo = logo;
+    }
+
+    if (welcomeMessage !== undefined) {
+      if (typeof welcomeMessage !== 'string' || welcomeMessage.length > 500) {
+        return ApiResponse.error(res, 'স্বাগত বার্তা ৫০০ অক্ষরের বেশি হতে পারবে না', 400);
+      }
+      institution.welcomeMessage = welcomeMessage.trim();
     }
 
     await institution.save();

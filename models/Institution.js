@@ -37,6 +37,11 @@ Institution.init({
     allowNull: true,
     defaultValue: '',
   },
+  welcomeMessage: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    defaultValue: '',
+  },
   email: {
     type: DataTypes.STRING,
     allowNull: true,

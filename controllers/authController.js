@@ -169,6 +169,7 @@ exports.login = async (req, res, next) => {
       branchName: instData.branchName || 'প্রধান শাখা',
       code: instData.code,
       logo: instData.logo,
+      welcomeMessage: instData.welcomeMessage || '',
       email: instData.email,
       phone: instData.phone,
       address: instData.address,
@@ -251,7 +252,7 @@ exports.register = async (req, res, next) => {
 exports.getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id)
-      .populate('institution', 'name branchName code logo address phone email')
+      .populate('institution', 'name branchName code logo welcomeMessage address phone email')
       .populate('branch', 'name code');
 
     let permissions = {};
@@ -373,6 +374,7 @@ exports.getMe = async (req, res, next) => {
             branchName: instData.branchName || 'প্রধান শাখা',
             code: instData.code,
             logo: instData.logo,
+      welcomeMessage: instData.welcomeMessage || '',
             email: instData.email,
             phone: instData.phone,
             address: instData.address,
