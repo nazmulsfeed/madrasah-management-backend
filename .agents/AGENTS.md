@@ -149,3 +149,10 @@ Whenever fixing print margin issues, unwanted browser date/URL headers & footers
    - Place `@page { size: A4 portrait; margin: 0mm; }` (or `landscape`) at the **top level** of the isolated document `<style>` (NOT nested inside `@media print`).
    - `margin: 0mm;` automatically suppresses browser date/URL headers & footers and ensures both **Margins: Default** and **Print using system dialog** use zero CSS margin.
    - Control page margins via internal padding on the A4 sheet container (e.g., `padding: 4.5mm` or `5mm`, `box-sizing: border-box`, `height: 295mm` for portrait / `208mm` for landscape) so content always fits cleanly on 1 A4 page even on physical printers.
+
+## কাজ শেষে কমিট বাটন (Commit Button Rule)
+
+- প্রতিটি কাজ শেষ হলে ফাইনাল রিপোর্টের শেষে অবশ্যই একটি **কমিট বাটন / অপশন** দিতে হবে, যার লেখা হবে: **"কাজগুলো জাস্ট কমিট করো বোঝার সুবিধার্থে"** (প্রয়োজনে সাথে পরের কাজের নাম যোগ করা যাবে)।
+- ব্যবহারকারী ওই বাটনে ক্লিক করলে বা একই কথা লিখলে সেটাই ওই কাজের জন্য **commit + annotated tag + push --tags + production deploy**-এর স্পষ্ট অনুমতি হিসেবে গণ্য হবে।
+- প্রতিটি কাজের কমিট আলাদা রাখতে হবে, যাতে কোন কমিটে কোন কাজ গেছে তা বোঝা সহজ হয়।
+- বাটন না পাওয়া পর্যন্ত / অনুমতি ছাড়া কোনো commit, tag বা push করা যাবে না।
